@@ -50,6 +50,29 @@ class MainActivity : Activity() {
         })
         listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(listBox)
+        root.addView(TextView(this).apply {
+            text = "Sound mode (if audio breaks, choose Smooth):"
+            setPadding(0, pad / 2, 0, 0)
+        })
+        val modes = listOf("Low delay" to 40, "Balanced" to 120, "Smooth" to 300)
+        val modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val modeBtns = ArrayList<Button>()
+        fun markModes() {
+            for ((i, b) in modeBtns.withIndex()) {
+                val sel = AudioService.bufferMs == modes[i].second
+                b.text = (if (sel) "[x] " else "") + modes[i].first
+            }
+        }
+        for ((label, ms) in modes) {
+            val b = Button(this).apply {
+                text = label
+                setOnClickListener { AudioService.bufferMs = ms; markModes() }
+            }
+            modeBtns.add(b)
+            modeRow.addView(b, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        markModes()
+        root.addView(modeRow)
         root.addView(Button(this).apply {
             text = "Disconnect"
             gravity = Gravity.CENTER

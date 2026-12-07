@@ -91,15 +91,20 @@ class Streamer:
             if in_ch > 2:
                 arr = np.frombuffer(data, dtype=np.int16).reshape(-1, in_ch)[:, :2]
                 data = arr.tobytes()
-            self.seq = (self.seq + 1) & 0xFFFFFFFF
-            packet = struct.pack(">cBII", b"A", self.channels, self.rate, self.seq) + data
+            frame_bytes = self.channels * 2
+            max_payload = (1400 // frame_bytes) * frame_bytes  # stay under WiFi MTU
             with self.lock:
                 targets = list(self.clients.keys())
-            for t in targets:
-                try:
-                    self.sock.sendto(packet, t)
-                except OSError:
-                    pass
+            if targets:
+                for off in range(0, len(data), max_payload):
+                    self.seq = (self.seq + 1) & 0xFFFFFFFF
+                    packet = struct.pack(">cBII", b"A", self.channels, self.rate,
+                                         self.seq) + data[off:off + max_payload]
+                    for t in targets:
+                        try:
+                            self.sock.sendto(packet, t)
+                        except OSError:
+                            pass
             return (None, pyaudio.paContinue)
 
         self.stream = self.p.open(
